@@ -197,7 +197,22 @@ def test_cli_runs_completely_offline_and_outputs_json_and_table(monkeypatch, tmp
     assert payload["overall"]["complete"] == payload["total_items"]
 
 
-def test_methodology_page_publishes_judge_validation_metrics():
+def test_methodology_page_publishes_keyword_baseline_without_stale_numbers():
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import judge_agreement as cli_mod
+
+    report = cli_mod.evaluate_labels_file()
+    expected_block = cli_mod.render_methodology_block(report)
     html = (ROOT / "ui" / "methodology.html").read_text(encoding="utf-8")
-    for needle in ("Judge validation", "keyword heuristic", "88.6%", "0.744", "judge_labels.jsonl"):
-        assert needle in html, needle
+    normalized = " ".join(html.split())
+    for needle in (
+        "Keyword-rules baseline (written examples)",
+        "written examples",
+        "not real model outputs",
+        "one person",
+        "judge_labels.jsonl",
+    ):
+        assert needle in normalized, needle
+    assert expected_block in html
